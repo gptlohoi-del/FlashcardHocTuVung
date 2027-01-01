@@ -935,10 +935,16 @@
 
     [el.linkPlayPhrase, el.linkForvo, el.linkYouGlish].forEach((anchor) => {
       anchor.addEventListener("click", (e) => {
+        e.preventDefault();
         e.stopPropagation();
+        const url = anchor.getAttribute("href");
+        if (!url || url === "#") return;
         if (!navigator.onLine) {
           showToast("Thiết bị đang ngoại tuyến — trang nghe thực tế cần có Internet.");
+          return;
         }
+        TTS.stop();
+        Links.openInAppPopup(url);
       });
     });
 

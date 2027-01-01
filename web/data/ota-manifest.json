@@ -3,9 +3,9 @@
   "contentVersion": "1.1.0",
   "settingsVersion": "1.1.0",
   "updatedAt": "2027-01-01T08:00:00+07:00",
-  "releaseNotes": "Phiên bản v1.1.1: Sửa lỗi không mở được Thêm/Dữ liệu/Cài đặt trên Android 12+, thêm vùng đệm tránh thanh trạng thái và tương thích WebView cũ.",
+  "releaseNotes": "Phiên bản v1.2.0: Mở PlayPhrase, Forvo, YouGlish ngay trong ứng dụng dạng cửa sổ nổi (Custom Tabs) có nút X đóng nhanh quay lại thẻ từ.",
   "wordsFile": "base-words.json",
   "settingsFile": "ota-config.json",
-  "latestApkVersion": "1.1.1",
+  "latestApkVersion": "1.2.0",
   "apkReleaseUrl": ""
 }

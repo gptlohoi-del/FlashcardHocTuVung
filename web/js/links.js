@@ -62,6 +62,65 @@
     };
   }
 
+  function getCapacitorBrowser() {
+    if (
+      global.Capacitor &&
+      global.Capacitor.Plugins &&
+      global.Capacitor.Plugins.Browser &&
+      typeof global.Capacitor.Plugins.Browser.open === "function"
+    ) {
+      return global.Capacitor.Plugins.Browser;
+    }
+    return null;
+  }
+
+  /**
+   * Mở PlayPhrase / Forvo / YouGlish dạng cửa sổ phủ ngay trong ứng dụng:
+   * - Trên Android APK: dùng Chrome Custom Tabs (@capacitor/browser) có thanh tiêu đề màu #1B6B5A và nút X đóng nhanh.
+   * - Trên máy tính (Web): mở cửa sổ pop-up nổi chính giữa màn hình.
+   * - Trên trình duyệt điện thoại / PWA: mở tab hoặc cửa sổ tích hợp.
+   */
+  async function openInAppPopup(url) {
+    const safeUrl = String(url || "").trim();
+    if (!safeUrl || !/^https?:\/\//i.test(safeUrl)) return false;
+
+    const nativeBrowser = getCapacitorBrowser();
+    if (nativeBrowser) {
+      try {
+        await nativeBrowser.open({
+          url: safeUrl,
+          toolbarColor: "#1B6B5A",
+          presentationStyle: "popover"
+        });
+        return true;
+      } catch (err) {
+        console.warn("Capacitor Browser fallback:", err);
+      }
+    }
+
+    // Trên máy tính (màn hình rộng): mở cửa sổ pop-up nổi ở giữa, đóng bằng nút X
+    const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768 && !/Android|iPhone|iPad/i.test(navigator.userAgent || "");
+    if (isDesktop) {
+      const w = Math.min(560, Math.floor(window.screen.availWidth * 0.85));
+      const h = Math.min(760, Math.floor(window.screen.availHeight * 0.85));
+      const left = Math.max(0, Math.floor((window.screen.availWidth - w) / 2));
+      const top = Math.max(0, Math.floor((window.screen.availHeight - h) / 2));
+      const popup = window.open(
+        safeUrl,
+        "hoctuvung_listen_popup",
+        `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`
+      );
+      if (popup) {
+        popup.focus();
+        return true;
+      }
+    }
+
+    // Dự phòng trên trình duyệt điện thoại / PWA
+    window.open(safeUrl, "_blank", "noopener,noreferrer");
+    return true;
+  }
+
   function getNetworkStatus() {
     if (typeof navigator === "undefined") {
       return { state: "ok", message: "" };
@@ -85,7 +144,7 @@
     }
     return {
       state: "ok",
-      message: "Cần kết nối mạng để mở PlayPhrase, Forvo, YouGlish (nếu mạng yếu có thể tải hơi chậm)."
+      message: "Chạm để mở ngay cửa sổ nghe trong app (bấm dấu X góc trên để đóng và quay lại thẻ từ)."
     };
   }
 
@@ -95,6 +154,7 @@
     buildForvoUrl,
     buildYouGlishUrl,
     buildAllLinks,
+    openInAppPopup,
     getNetworkStatus
   };
 })(window);

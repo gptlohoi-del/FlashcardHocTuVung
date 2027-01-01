@@ -8,7 +8,7 @@
 
 - **Nền tảng & phân phối**
   - Dùng chung thư mục `web/` cho GitHub Pages (PWA chạy offline) và Capacitor Android 12+ (`minSdkVersion = 31`).
-  - Quy ước đổi phiên bản chuẩn (`npm run version:set -- 1.1.1`) giúp file APK luôn xuất đúng tên `HocTuVung_v<phiên_bản>.apk` (ví dụ `HocTuVung_v1.1.0.apk`).
+  - Quy ước đổi phiên bản chuẩn (`npm run version:set -- 1.1.1`) giúp file APK luôn xuất đúng tên `HocTuVung_v<phiên_bản>.apk` (ví dụ `HocTuVung_v1.2.0.apk`).
   - Một ảnh vuông gốc độ phân giải cao `assets/icon-master.png` dùng chung cho Web/PWA và Adaptive Icon Android 12+.
 - **Cập nhật OTA (Từ vựng mới & phần Cài đặt — không cần cài lại APK)**
   - Tự động tải bộ từ gốc mới (`web/data/base-words.json`) và cấu hình Cài đặt (`web/data/ota-config.json`) từ GitHub qua mạng.
@@ -20,35 +20,35 @@
   - Cỡ chữ áp dụng tức thì kèm **Khung xem trước**; 3 chế độ nền giảm chói (Kem dịu mắt, Trắng rõ nét, Tối dịu mắt); công tắc lọc nhanh **Chưa thuộc**.
 - **Nghe & ngữ cảnh**
   - Đọc trực tiếp trên máy (Android Native TTS + Web Speech API) với tốc độ `1x` và chậm `~0.7x`.
-  - 3 liên kết nghe bản xứ chuẩn mẫu URL: **PlayPhrase**, **Forvo**, **YouGlish** kèm cảnh báo nhẹ khi mạng yếu/ngoại tuyến.
+  - 3 liên kết nghe bản xứ chuẩn mẫu URL (**PlayPhrase**, **Forvo**, **YouGlish**) mở ngay dạng cửa sổ phủ trong ứng dụng (Chrome Custom Tabs trên Android có nút **✕** đóng nhanh quay lại thẻ từ, và cửa sổ pop-up nổi trên máy tính), kèm cảnh báo nhẹ khi mạng yếu/ngoại tuyến.
 - **Dữ liệu & đồng bộ**
   - Thêm từ mới chống trùng tức thì, sửa/xóa nhanh, tách biệt Từ gốc / Từ tự thêm, xuất riêng từ thêm, xuất gộp `base-words.json` cho GitHub và nhập/khôi phục từ `.json`, `.csv`, `.txt`.
 
 ---
 
-## 2. Đưa dự án lên GitHub, bật Web Pages & tạo APK v1.1.0
+## 2. Đưa dự án lên GitHub, bật Web Pages & tạo APK v1.2.0
 
-1. Giải nén file `HocTuVung_v1.1.0_project.zip` để có thư mục `hoctuvung/`.
+1. Giải nén file `HocTuVung_v1.2.0_project.zip` để có thư mục `hoctuvung/`.
 2. Tạo kho lưu trữ (Repository) **Public** trên GitHub (ví dụ `hoctuvung`) — *lưu ý: chọn Public để điện thoại có thể tải OTA trực tiếp không cần đăng nhập*.
 3. Đẩy mã nguồn lên nhánh `main`:
    ```bash
    cd hoctuvung
    git init
    git add .
-   git commit -m "Khoi tao HocTuVung v1.1.0 ho tro OTA"
+   git commit -m "Khoi tao HocTuVung v1.2.0 ho tro OTA"
    git branch -M main
    git remote add origin https://github.com/<ten-tai-khoan>/hoctuvung.git
    git push -u origin main
    ```
 4. **Bật Web (GitHub Pages):** Vào **Settings → Pages → Source** chọn **GitHub Actions**, sau đó chạy workflow **Deploy Web PWA to GitHub Pages**.
-5. **Tạo file `HocTuVung_v1.1.0.apk`:** Vào tab **Actions → Build Android 12+ APK (HocTuVung) → Run workflow**.
+5. **Tạo file `HocTuVung_v1.2.0.apk`:** Vào tab **Actions → Build Android 12+ APK (HocTuVung) → Run workflow**.
    - Workflow sẽ **tự động gắn địa chỉ OTA** của chính kho GitHub bạn đang chạy vào bên trong file APK, nên cài APK xong là bấm cập nhật OTA được ngay mà không cần cấu hình thêm!
 
 ---
 
 ## 3. Cách phát hành cập nhật OTA (từ mới & Cài đặt) mà KHÔNG cần build lại APK
 
-Khi đã cài `HocTuVung_v1.1.0.apk` lên điện thoại của người thân, sau này bạn chỉ cần cập nhật file trên GitHub:
+Khi đã cài `HocTuVung_v1.2.0.apk` lên điện thoại của người thân, sau này bạn chỉ cần cập nhật file trên GitHub:
 
 1. **Cập nhật từ mới:**
    - Cách nhanh nhất: trên app chọn **Dữ liệu → Xuất file → Tải `base-words.json` chuẩn GitHub**, sau đó thay file này vào `web/data/base-words.json` trên GitHub.
@@ -79,4 +79,4 @@ git commit -m "Phat hanh APK v1.2.0"
 git tag v1.2.0
 git push origin main --tags
 ```
-GitHub Actions sẽ tự động tạo `HocTuVung_v1.2.0.apk` kèm trong mục **Releases**, và các máy đang cài v1.1.0 cũng sẽ thấy thông báo nhẹ trong mục Cài đặt khi có APK mới hơn.
+GitHub Actions sẽ tự động tạo `HocTuVung_v1.2.0.apk` kèm trong mục **Releases**, và các máy đang cài v1.2.0 cũng sẽ thấy thông báo nhẹ trong mục Cài đặt khi có APK mới hơn.
