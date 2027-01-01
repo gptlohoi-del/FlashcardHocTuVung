@@ -1,0 +1,31 @@
+{
+  "format": "hoctuvung_base",
+  "version": "1.0.0",
+  "words": [
+    {
+      "word": "good evening",
+      "meaning": "chào buổi tối",
+      "note": "Dùng từ sau 6 giờ chiều"
+    },
+    {
+      "word": "delicious",
+      "meaning": "ngon miệng",
+      "note": "This soup is very delicious."
+    },
+    {
+      "word": "comfortable",
+      "meaning": "thoải mái, dễ chịu",
+      "note": "A comfortable chair"
+    },
+    {
+      "word": "pharmacy",
+      "meaning": "nhà thuốc",
+      "note": "Buy medicine at the pharmacy"
+    },
+    {
+      "word": "appointment",
+      "meaning": "cuộc hẹn / lịch khám",
+      "note": "Doctor appointment at 9 AM"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# FILE MẪU NHẬP TỪ VỰNG HOCTUVUNG
+# Hướng dẫn: Mỗi dòng 1 từ theo dạng:  từ tiếng Anh | nghĩa tiếng Việt | ghi chú (không bắt buộc)
+# Dòng bắt đầu bằng dấu # sẽ được tự động bỏ qua khi nạp vào app.
+# Bạn chỉ cần xóa các dòng ví dụ bên dưới rồi dán từ mới của mình vào!
+
+good evening | chào buổi tối | Dùng từ sau 6 giờ chiều
+delicious | ngon miệng | This soup is very delicious.
+comfortable | thoải mái, dễ chịu | A comfortable chair
+pharmacy | nhà thuốc | Buy medicine at the pharmacy
+appointment | cuộc hẹn / lịch khám | Doctor appointment at 9 AM
+be careful | cẩn thận nhé | Nhắc nhở người thân khi đi đường

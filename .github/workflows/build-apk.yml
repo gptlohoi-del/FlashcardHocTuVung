@@ -1,0 +1,87 @@
+name: Build Android 12+ APK (HocTuVung)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Loại bản build (debug cài trực tiếp nhanh; release nếu đã cài Keystore Secrets)"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Đọc phiên bản từ version.json
+        id: ver
+        run: |
+          VERSION_NAME=$(node -p "require('./version.json').versionName")
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=HocTuVung_v${VERSION_NAME}.apk" >> "$GITHUB_OUTPUT"
+          echo "Phiên bản build: v${VERSION_NAME} -> HocTuVung_v${VERSION_NAME}.apk"
+
+      - name: Cài đặt Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cài đặt Java 17 (cho Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cài đặt gói Capacitor
+        run: npm install
+
+      - name: Khởi tạo và cấu hình Android 12+ (minSdk 31)
+        run: |
+          npx cap add android
+          node scripts/configure-android.js
+          npx cap sync android
+
+      - name: Build file APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Chuẩn hóa tên file APK đầu ra
+        run: |
+          mkdir -p dist
+          FOUND_APK=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$FOUND_APK" ]; then
+            echo "Không tìm thấy file APK sau khi build!"
+            exit 1
+          fi
+          cp "$FOUND_APK" "dist/${{ steps.ver.outputs.apk_name }}"
+          ls -lh "dist/${{ steps.ver.outputs.apk_name }}"
+
+      - name: Lưu file APK lên GitHub Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HocTuVung_v${{ steps.ver.outputs.version }}
+          path: dist/${{ steps.ver.outputs.apk_name }}
+
+      - name: Tạo GitHub Release tự động (khi đẩy tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ steps.ver.outputs.apk_name }}
+          name: "HocTuVung v${{ steps.ver.outputs.version }}"
+          body: |
+            Bản phát hành **HocTuVung v${{ steps.ver.outputs.version }}** (Android 12+).
+            - Tải file `${{ steps.ver.outputs.apk_name }}` bên dưới để cài đặt lên điện thoại Android.

@@ -1,0 +1,11 @@
+{
+  "appId": "com.hoctuvung.app",
+  "appName": "HocTuVung",
+  "webDir": "web",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="cream">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B6B5A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="HocTuVung" />
+  <title>HocTuVung — Học Từ Vựng Tiếng Anh</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/favicon.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="brand-row">
+        <div class="brand-left">
+          <img src="./icons/icon-192.png" alt="Logo HocTuVung" class="brand-logo" />
+          <div class="brand-meta">
+            <span class="brand-title">HocTuVung</span>
+            <span class="card-counter" id="cardCounter">0 / 0</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="top-btn" id="btnOpenAdd" aria-label="Thêm từ mới">
+            <span aria-hidden="true">＋</span> Thêm
+          </button>
+          <button type="button" class="top-btn" id="btnOpenData" aria-label="Quản lý dữ liệu">
+            <span aria-hidden="true">📁</span> Dữ liệu
+          </button>
+          <button type="button" class="top-btn" id="btnOpenSettings" aria-label="Cài đặt">
+            <span aria-hidden="true">⚙️</span> Cài đặt
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Filter Bar -->
+      <div class="filter-bar">
+        <label class="switch-pill" for="toggleUnlearned">
+          <input type="checkbox" id="toggleUnlearned" />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-text">Chỉ xem <strong>Chưa thuộc</strong> (<span id="unlearnedCount">0</span>)</span>
+        </label>
+        <span class="source-chip" id="cardSourceChip">Từ gốc</span>
+      </div>
+    </header>
+
+    <!-- CENTER FLASHCARD STAGE -->
+    <main class="card-stage">
+      <section class="flashcard" id="flashcard" tabindex="0" role="region" aria-label="Thẻ từ vựng">
+        <div class="card-header-row">
+          <button type="button" class="card-mini-btn" id="btnQuickEdit" title="Sửa hoặc xóa từ này">
+            ✏️ Sửa
+          </button>
+          <button type="button" class="learned-pill" id="btnToggleLearned" aria-pressed="false">
+            <span id="learnedIcon">○</span>
+            <span id="learnedLabel">Chưa thuộc</span>
+          </button>
+        </div>
+
+        <!-- Front Face -->
+        <div class="card-body" id="cardFront">
+          <div class="card-side-tag">TIẾNG ANH</div>
+          <div class="word-display" id="wordFrontText">good morning</div>
+          <div class="tap-hint">Chạm vào thẻ hoặc bấm <strong>Lật thẻ</strong> để xem nghĩa</div>
+        </div>
+
+        <!-- Back Face -->
+        <div class="card-body hidden" id="cardBack">
+          <div class="back-word-ref" id="wordBackRef">good morning</div>
+          <div class="meaning-display" id="meaningText">chào buổi sáng</div>
+          <div class="note-display hidden" id="noteText"></div>
+
+          <!-- 3 Real-World Context Links -->
+          <div class="context-section">
+            <div class="context-title">Nghe người bản xứ đọc thực tế:</div>
+            <div class="context-links">
+              <a href="#" target="_blank" rel="noopener noreferrer" class="ctx-link" id="linkPlayPhrase">
+                🎬 PlayPhrase
+              </a>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="ctx-link" id="linkForvo">
+                🗣️ Forvo
+              </a>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="ctx-link" id="linkYouGlish">
+                ▶️ YouGlish
+              </a>
+            </div>
+            <div class="network-note" id="networkNote"></div>
+          </div>
+        </div>
+
+        <!-- Empty State (e.g. all words learned when filter is ON) -->
+        <div class="card-body hidden" id="cardEmpty">
+          <div class="empty-icon">🎉</div>
+          <div class="meaning-display" id="emptyTitle">Tuyệt vời! Bạn đã thuộc hết các từ!</div>
+          <div class="note-display" id="emptySubtitle">Tắt bộ lọc "Chưa thuộc" để xem lại toàn bộ danh sách hoặc thêm từ mới.</div>
+          <button type="button" class="primary-inline-btn" id="btnResetFilter">Xem tất cả từ</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM THUMB CONTROL DOCK -->
+    <footer class="thumb-dock" aria-label="Nút điều khiển chính">
+      <div class="dock-row dock-row-3">
+        <button type="button" class="thumb-btn btn-audio" id="btnSpeakFast">
+          <span class="btn-ico" aria-hidden="true">🔊</span>
+          <span class="btn-txt">Nghe 1x</span>
+        </button>
+        <button type="button" class="thumb-btn btn-audio-slow" id="btnSpeakSlow">
+          <span class="btn-ico" aria-hidden="true">🐢</span>
+          <span class="btn-txt" id="btnSlowLabel">Chậm 0.7x</span>
+        </button>
+        <button type="button" class="thumb-btn btn-flip" id="btnFlip">
+          <span class="btn-ico" aria-hidden="true">🔄</span>
+          <span class="btn-txt">Lật thẻ</span>
+        </button>
+      </div>
+      <div class="dock-row dock-row-2">
+        <button type="button" class="thumb-btn btn-nav" id="btnPrev">
+          <span class="btn-ico" aria-hidden="true">⬅️</span>
+          <span class="btn-txt">Từ trước</span>
+        </button>
+        <button type="button" class="thumb-btn btn-nav" id="btnNext">
+          <span class="btn-txt">Từ tiếp theo</span>
+          <span class="btn-ico" aria-hidden="true">➡️</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL 1: CÀI ĐẶT (Instant Font Scale + Preview + Themes) -->
+  <!-- ================================================= -->
+  <div class="modal-backdrop hidden" id="modalSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="settingsTitle">⚙️ Cài đặt hiển thị &amp; âm thanh</h2>
+        <button type="button" class="modal-close" data-close="modalSettings" aria-label="Đóng">✕ Đóng</button>
+      </div>
+      <div class="modal-content">
+        <!-- Font Size Instant Controls -->
+        <div class="setting-group">
+          <div class="setting-label">Cỡ chữ (áp dụng ngay lập tức):</div>
+          <div class="option-grid option-grid-5" id="fontScaleOptions">
+            <button type="button" class="opt-btn" data-scale="0.85">Nhỏ</button>
+            <button type="button" class="opt-btn" data-scale="1">Vừa</button>
+            <button type="button" class="opt-btn" data-scale="1.18">Lớn</button>
+            <button type="button" class="opt-btn" data-scale="1.35">Rất lớn</button>
+            <button type="button" class="opt-btn" data-scale="1.55">Cực lớn</button>
+          </div>
+        </div>
+
+        <!-- Live Preview Box -->
+        <div class="setting-group">
+          <div class="setting-label">Khung xem trước cỡ chữ &amp; màu nền:</div>
+          <div class="preview-card" id="settingsPreview">
+            <div class="preview-word">good morning</div>
+            <div class="preview-meaning">chào buổi sáng</div>
+            <div class="preview-note">Ví dụ: Lời chào thân thiện vào buổi sáng</div>
+          </div>
+        </div>
+
+        <!-- Anti-Glare Background Themes -->
+        <div class="setting-group">
+          <div class="setting-label">Chế độ nền giảm chói:</div>
+          <div class="option-grid option-grid-3" id="themeOptions">
+            <button type="button" class="opt-btn theme-swatch-btn" data-theme="cream">
+              <span class="swatch swatch-cream"></span>
+              <span>Kem dịu mắt</span>
+            </button>
+            <button type="button" class="opt-btn theme-swatch-btn" data-theme="high-contrast">
+              <span class="swatch swatch-white"></span>
+              <span>Trắng rõ nét</span>
+            </button>
+            <button type="button" class="opt-btn theme-swatch-btn" data-theme="soft-dark">
+              <span class="swatch swatch-dark"></span>
+              <span>Tối dịu mắt</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Slow Reading Speed -->
+        <div class="setting-group">
+          <div class="setting-label">Tốc độ nút "Chậm":</div>
+          <div class="option-grid option-grid-3" id="slowRateOptions">
+            <button type="button" class="opt-btn" data-rate="0.6">0.6x (Rất chậm)</button>
+            <button type="button" class="opt-btn" data-rate="0.7">0.7x (Chuẩn)</button>
+            <button type="button" class="opt-btn" data-rate="0.8">0.8x (Vừa chậm)</button>
+          </div>
+          <div class="tts-meta-row">
+            <span class="muted-text" id="ttsEngineInfo">Đang kiểm tra giọng đọc...</span>
+            <button type="button" class="small-action-btn" id="btnTestTTS">🔊 Nghe thử</button>
+          </div>
+        </div>
+
+        <div class="version-footer">
+          Ứng dụng <strong>HocTuVung</strong> — Phiên bản <strong id="appVersionBadge">v1.0.0</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL 2: THÊM / SỬA TỪ MỚI + CHỐNG TRÙNG          -->
+  <!-- ================================================= -->
+  <div class="modal-backdrop hidden" id="modalWordForm" role="dialog" aria-modal="true" aria-labelledby="wordFormTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="wordFormTitle">＋ Thêm từ mới</h2>
+        <button type="button" class="modal-close" data-close="modalWordForm" aria-label="Đóng">✕ Đóng</button>
+      </div>
+      <div class="modal-content">
+        <form id="wordForm" novalidate>
+          <input type="hidden" id="editWordId" value="" />
+
+          <div class="form-field">
+            <label for="inputWord">Từ hoặc cụm từ tiếng Anh <span class="req">*</span></label>
+            <input type="text" id="inputWord" placeholder="Ví dụ: good morning" autocomplete="off" required />
+          </div>
+
+          <!-- Real-time Duplicate Warning -->
+          <div class="dup-alert hidden" id="duplicateWarning" role="alert">
+            <div class="dup-alert-title">⚠️ Từ này đã có trong danh sách!</div>
+            <div class="dup-alert-body" id="duplicateDetail"></div>
+            <button type="button" class="small-action-btn" id="btnEditDuplicate">✏️ Mở sửa từ đã có</button>
+          </div>
+
+          <div class="form-field">
+            <label for="inputMeaning">Nghĩa tiếng Việt <span class="req">*</span></label>
+            <input type="text" id="inputMeaning" placeholder="Ví dụ: chào buổi sáng" autocomplete="off" required />
+          </div>
+
+          <div class="form-field">
+            <label for="inputNote">Ghi chú / Ví dụ (tùy chọn)</label>
+            <textarea id="inputNote" rows="2" placeholder="Ví dụ: Lời chào lịch sự vào buổi sáng"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="primary-full-btn" id="btnSaveWord">💾 Lưu từ mới</button>
+            <button type="button" class="danger-full-btn hidden" id="btnDeleteWord">🗑️ Xóa từ này</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- MODAL 3: DỮ LIỆU, DANH SÁCH, XUẤT & KHÔI PHỤC     -->
+  <!-- ================================================= -->
+  <div class="modal-backdrop hidden" id="modalData" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <h2 id="dataModalTitle">📁 Dữ liệu &amp; Đồng bộ</h2>
+        <button type="button" class="modal-close" data-close="modalData" aria-label="Đóng">✕ Đóng</button>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="tabList">Danh sách</button>
+        <button type="button" class="tab-btn" data-tab="tabExport">Xuất file</button>
+        <button type="button" class="tab-btn" data-tab="tabImport">Nhập / Khôi phục</button>
+      </div>
+
+      <div class="modal-content">
+        <!-- Stats Banner -->
+        <div class="stats-strip" id="dataStatsStrip">
+          <span>Tổng: <strong id="statTotal">0</strong></span>
+          <span>Từ gốc: <strong id="statBase">0</strong></span>
+          <span>Tự thêm: <strong id="statAdded">0</strong></span>
+          <span>Đã thuộc: <strong id="statLearned">0</strong></span>
+        </div>
+
+        <!-- TAB 1: DANH SÁCH TỪ -->
+        <div class="tab-panel" id="tabList">
+          <div class="search-row">
+            <input type="search" id="searchWordInput" placeholder="Tìm từ tiếng Anh hoặc nghĩa..." />
+            <select id="filterSourceSelect" aria-label="Lọc nguồn từ">
+              <option value="all">Tất cả</option>
+              <option value="added">Chỉ từ tự thêm</option>
+              <option value="base">Chỉ từ gốc</option>
+              <option value="unlearned">Chưa thuộc</option>
+              <option value="learned">Đã thuộc</option>
+            </select>
+          </div>
+          <div class="word-list-container" id="wordListContainer"></div>
+        </div>
+
+        <!-- TAB 2: XUẤT FILE (Tách từ thêm / Gộp GitHub / Backup) -->
+        <div class="tab-panel hidden" id="tabExport">
+          <div class="export-card">
+            <h3>1. Xuất riêng phần TỪ THÊM MỚI</h3>
+            <p>Chỉ lấy các từ bạn vừa tự thêm trên máy này (tách biệt với từ gốc) để xem lại hoặc chia sẻ.</p>
+            <div class="btn-pair">
+              <button type="button" class="secondary-btn" id="btnExportAddedJson">⬇️ Tải JSON từ thêm</button>
+              <button type="button" class="secondary-btn" id="btnExportAddedCsv">⬇️ Tải CSV (Excel)</button>
+            </div>
+          </div>
+
+          <div class="export-card">
+            <h3>2. Xuất gộp file chuẩn cập nhật GitHub</h3>
+            <p>Gộp toàn bộ <strong>từ gốc + từ thêm mới</strong> (đã chống trùng và áp dụng chỉnh sửa) thành file <code>base-words.json</code> để thay thế trực tiếp trên kho GitHub.</p>
+            <button type="button" class="primary-full-btn" id="btnExportMergedGitHub">⬆️ Tải base-words.json chuẩn GitHub</button>
+          </div>
+
+          <div class="export-card">
+            <h3>3. Sao lưu toàn bộ dữ liệu trên máy</h3>
+            <p>Lưu đủ từ tự thêm, từ đã sửa, trạng thái <strong>Đã thuộc / Chưa thuộc</strong> và cài đặt cỡ chữ/màu nền để khôi phục khi đổi máy.</p>
+            <button type="button" class="secondary-full-btn" id="btnExportFullBackup">💾 Tải file sao lưu đầy đủ (.json)</button>
+          </div>
+        </div>
+
+        <!-- TAB 3: NHẬP / KHÔI PHỤC -->
+        <div class="tab-panel hidden" id="tabImport">
+          <div class="export-card">
+            <h3>Nạp từ file (.json, .csv, .txt)</h3>
+            <p>Chọn file sao lưu đầy đủ, file <code>base-words.json</code>, hoặc file mẫu <code>mau_tu_vung_hoctuvung.csv</code> / <code>.txt</code> đã điền từ mới.</p>
+            <label class="file-upload-btn" for="importFileInput">
+              📂 Chọn file từ máy để nạp
+            </label>
+            <input type="file" id="importFileInput" accept=".json,.csv,.txt" class="sr-only" />
+          </div>
+
+          <div class="export-card">
+            <h3>Hoặc dán nhanh danh sách từ mới</h3>
+            <p>Mỗi dòng 1 từ theo dạng <code>từ | nghĩa | ghi chú</code>, hoặc sao chép trực tiếp 2–3 cột từ Excel / Google Sheets rồi dán vào đây:</p>
+            <textarea id="bulkPasteInput" rows="5" placeholder="good evening | chào buổi tối | Dùng từ sau 6 giờ chiều&#10;delicious | ngon miệng"></textarea>
+            <button type="button" class="primary-full-btn" id="btnImportBulkText">📥 Nạp danh sách đã dán (tự chống trùng)</button>
+          </div>
+
+          <div class="import-feedback hidden" id="importFeedback" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/version.js"></script>
+  <script src="./js/tts.js"></script>
+  <script src="./js/links.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
