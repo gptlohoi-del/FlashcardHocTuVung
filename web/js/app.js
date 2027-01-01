@@ -4,15 +4,19 @@
   const Storage = window.HocTuVungStorage;
   const TTS = window.HocTuVungTTS;
   const Links = window.HocTuVungLinks;
+  const OTA = window.HocTuVungOTA;
 
   // App runtime state
   let baseWords = [];
+  let otaConfig = Storage.FALLBACK_OTA_CONFIG;
+  let bundledOtaConfig = Storage.FALLBACK_OTA_CONFIG;
   let userState = Storage.loadUserState();
   let activeWords = [];
   let filteredWords = [];
   let currentIndex = 0;
   let isFlipped = false;
   let toastTimer = null;
+  let otaBusy = false;
 
   // DOM Elements
   const el = {
@@ -51,14 +55,32 @@
     btnOpenData: document.getElementById("btnOpenData"),
     btnOpenSettings: document.getElementById("btnOpenSettings"),
 
-    // Settings modal
+    // Settings modal + OTA
     modalSettings: document.getElementById("modalSettings"),
+    otaNoticeBanner: document.getElementById("otaNoticeBanner"),
     fontScaleOptions: document.getElementById("fontScaleOptions"),
     themeOptions: document.getElementById("themeOptions"),
     slowRateOptions: document.getElementById("slowRateOptions"),
     ttsEngineInfo: document.getElementById("ttsEngineInfo"),
     btnTestTTS: document.getElementById("btnTestTTS"),
     appVersionBadge: document.getElementById("appVersionBadge"),
+
+    otaStatusBadge: document.getElementById("otaStatusBadge"),
+    otaWordsMeta: document.getElementById("otaWordsMeta"),
+    otaSettingsMeta: document.getElementById("otaSettingsMeta"),
+    otaLastChecked: document.getElementById("otaLastChecked"),
+    otaReleaseNotes: document.getElementById("otaReleaseNotes"),
+    otaFeedback: document.getElementById("otaFeedback"),
+    otaApkAlert: document.getElementById("otaApkAlert"),
+    otaApkAlertText: document.getElementById("otaApkAlertText"),
+    otaApkLink: document.getElementById("otaApkLink"),
+    btnCheckOta: document.getElementById("btnCheckOta"),
+    btnApplyOtaDefaults: document.getElementById("btnApplyOtaDefaults"),
+    toggleAutoOta: document.getElementById("toggleAutoOta"),
+    inputOtaUrl: document.getElementById("inputOtaUrl"),
+    otaEffectiveUrlHint: document.getElementById("otaEffectiveUrlHint"),
+    btnSaveOtaUrl: document.getElementById("btnSaveOtaUrl"),
+    btnResetOtaCache: document.getElementById("btnResetOtaCache"),
 
     // Word form modal
     modalWordForm: document.getElementById("modalWordForm"),
@@ -101,7 +123,71 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.toast.classList.add("hidden");
-    }, 2800);
+    }, 3200);
+  }
+
+  // ---- Dynamic Settings Controls from otaConfig ----
+  function renderDynamicSettingsOptions() {
+    // 1. Font scales
+    el.fontScaleOptions.innerHTML = "";
+    const scales = otaConfig.fontScales || Storage.FALLBACK_OTA_CONFIG.fontScales;
+    el.fontScaleOptions.style.gridTemplateColumns = `repeat(${Math.min(scales.length, 5)}, 1fr)`;
+    scales.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn";
+      btn.dataset.scale = String(opt.value);
+      btn.textContent = opt.label;
+      el.fontScaleOptions.appendChild(btn);
+    });
+
+    // 2. Anti-glare themes
+    el.themeOptions.innerHTML = "";
+    const themes = otaConfig.themes || Storage.FALLBACK_OTA_CONFIG.themes;
+    el.themeOptions.style.gridTemplateColumns = `repeat(${Math.min(themes.length, 3)}, 1fr)`;
+    themes.forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn theme-swatch-btn";
+      btn.dataset.theme = t.id;
+
+      const sw = document.createElement("span");
+      sw.className = "swatch";
+      sw.style.background = t.swatch || "#F5EFE0";
+
+      const lbl = document.createElement("span");
+      lbl.textContent = t.label;
+
+      btn.appendChild(sw);
+      btn.appendChild(lbl);
+      el.themeOptions.appendChild(btn);
+    });
+
+    // 3. Slow rates
+    el.slowRateOptions.innerHTML = "";
+    const rates = otaConfig.slowRates || Storage.FALLBACK_OTA_CONFIG.slowRates;
+    el.slowRateOptions.style.gridTemplateColumns = `repeat(${Math.min(rates.length, 3)}, 1fr)`;
+    rates.forEach((r) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn";
+      btn.dataset.rate = String(r.value);
+      btn.textContent = r.label;
+      el.slowRateOptions.appendChild(btn);
+    });
+
+    // 4. Context link templates from OTA
+    if (otaConfig.contextLinks) {
+      Links.setTemplates(otaConfig.contextLinks);
+    }
+
+    // 5. Optional OTA notice banner
+    if (otaConfig.notice) {
+      el.otaNoticeBanner.textContent = `📢 ${otaConfig.notice}`;
+      el.otaNoticeBanner.classList.remove("hidden");
+    } else {
+      el.otaNoticeBanner.classList.add("hidden");
+    }
   }
 
   function applySettingsToUI() {
@@ -109,20 +195,159 @@
     document.documentElement.style.setProperty("--font-scale", String(s.fontScale));
     document.documentElement.setAttribute("data-theme", s.theme);
     el.toggleUnlearned.checked = Boolean(s.filterUnlearned);
+    el.toggleAutoOta.checked = s.autoCheckOta !== false;
     el.btnSlowLabel.textContent = `Chậm ${s.slowRate}x`;
 
-    // Sync active buttons inside Settings
     el.fontScaleOptions.querySelectorAll(".opt-btn").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.scale) === Number(s.fontScale));
+      btn.classList.toggle("active", Math.abs(Number(btn.dataset.scale) - Number(s.fontScale)) < 0.001);
     });
     el.themeOptions.querySelectorAll(".opt-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.theme === s.theme);
     });
     el.slowRateOptions.querySelectorAll(".opt-btn").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.rate) === Number(s.slowRate));
+      btn.classList.toggle("active", Math.abs(Number(btn.dataset.rate) - Number(s.slowRate)) < 0.001);
     });
+
+    updateApplyDefaultsButtonVisibility();
   }
 
+  function updateApplyDefaultsButtonVisibility() {
+    const d = otaConfig && otaConfig.defaults;
+    if (!d) {
+      el.btnApplyOtaDefaults.classList.add("hidden");
+      return;
+    }
+    const s = userState.settings;
+    const differs =
+      Math.abs(Number(s.fontScale) - Number(d.fontScale)) > 0.001 ||
+      s.theme !== d.theme ||
+      Math.abs(Number(s.slowRate) - Number(d.slowRate)) > 0.001;
+    el.btnApplyOtaDefaults.classList.toggle("hidden", !differs);
+  }
+
+  function renderOtaPanel() {
+    const cache = Storage.loadOtaCache();
+    const contentVer = (cache && cache.contentVersion) || window.HOCTUVUNG_VERSION || "1.1.0";
+    const settingsVer = (cache && cache.settingsVersion) || (otaConfig && otaConfig.settingsVersion) || window.HOCTUVUNG_VERSION || "1.1.0";
+
+    el.otaWordsMeta.textContent = `v${contentVer} (${baseWords.length} từ gốc)`;
+    el.otaSettingsMeta.textContent = `v${settingsVer}`;
+    el.otaLastChecked.textContent = cache && cache.lastCheckedAt ? OTA.formatTimeVi(cache.lastCheckedAt) : "Chưa kiểm tra";
+    el.otaStatusBadge.textContent = cache && cache.lastUpdatedAt ? "Đã đồng bộ OTA" : "Bản cài đặt";
+
+    if (cache && cache.releaseNotes) {
+      el.otaReleaseNotes.textContent = `Ghi chú bản OTA: ${cache.releaseNotes}`;
+      el.otaReleaseNotes.classList.remove("hidden");
+    } else {
+      el.otaReleaseNotes.classList.add("hidden");
+    }
+
+    // Newer APK alert (optional, non-blocking)
+    const hasNewerApk = Boolean(
+      cache &&
+      cache.latestApkVersion &&
+      OTA.compareSemver(cache.latestApkVersion, window.HOCTUVUNG_VERSION || "1.1.0") > 0
+    );
+    if (hasNewerApk) {
+      el.otaApkAlertText.textContent = `Có phiên bản ứng dụng APK mới hơn: v${cache.latestApkVersion} (hiện tại v${window.HOCTUVUNG_VERSION || "1.1.0"}).`;
+      if (cache.apkReleaseUrl) {
+        el.otaApkLink.href = cache.apkReleaseUrl;
+        el.otaApkLink.classList.remove("hidden");
+      } else {
+        el.otaApkLink.classList.add("hidden");
+      }
+      el.otaApkAlert.classList.remove("hidden");
+    } else {
+      el.otaApkAlert.classList.add("hidden");
+    }
+
+    // Effective source URL hint
+    el.inputOtaUrl.value = userState.settings.otaSourceUrl || "";
+    const resolved = OTA.resolveOtaBaseUrl(userState.settings, bundledOtaConfig);
+    if (resolved.sourceType === "same-origin") {
+      el.otaEffectiveUrlHint.textContent = "Đang dùng nguồn mặc định từ trang GitHub Pages hiện tại (./data).";
+    } else if (resolved.url) {
+      el.otaEffectiveUrlHint.textContent = `Nguồn OTA đang hoạt động: ${resolved.url}`;
+    } else {
+      el.otaEffectiveUrlHint.textContent = "Chưa thiết lập nguồn OTA GitHub. Dán link kho GitHub (ví dụ https://github.com/ten/hoctuvung) rồi bấm Lưu.";
+    }
+  }
+
+  function setOtaFeedback(message, type = "success") {
+    if (!message) {
+      el.otaFeedback.classList.add("hidden");
+      return;
+    }
+    el.otaFeedback.textContent = message;
+    el.otaFeedback.classList.remove("hidden", "is-error", "is-info");
+    if (type === "error") el.otaFeedback.classList.add("is-error");
+    else if (type === "info") el.otaFeedback.classList.add("is-info");
+  }
+
+  async function runOtaCheck(silent = false) {
+    if (otaBusy) return;
+    otaBusy = true;
+    const prevBtnText = el.btnCheckOta.textContent;
+    if (!silent) {
+      el.btnCheckOta.disabled = true;
+      el.btnCheckOta.textContent = "⏳ Đang kiểm tra & tải cập nhật OTA...";
+      el.otaStatusBadge.textContent = "Đang tải...";
+      setOtaFeedback("");
+    }
+
+    try {
+      const result = await OTA.checkAndUpdate({
+        currentBaseWords: baseWords,
+        currentConfig: otaConfig,
+        bundledConfig: bundledOtaConfig,
+        userSettings: userState.settings
+      });
+
+      if (!result.ok) {
+        if (!silent) {
+          setOtaFeedback(result.message, result.offline || result.unconfigured ? "info" : "error");
+          el.otaStatusBadge.textContent = result.offline ? "Ngoại tuyến" : "Chưa kết nối";
+        }
+        return;
+      }
+
+      if (result.changed) {
+        const currentWordObj = getCurrentWord();
+        const keepKey = currentWordObj ? currentWordObj.key : null;
+
+        if (result.wordsChanged) {
+          baseWords = result.baseWords;
+        }
+        if (result.settingsChanged) {
+          otaConfig = result.settingsConfig;
+          renderDynamicSettingsOptions();
+          applySettingsToUI();
+        }
+        rebuildWordLists(keepKey);
+        renderWordListTab();
+
+        if (!silent) {
+          setOtaFeedback(result.message, "success");
+        }
+        showToast(result.message);
+      } else if (!silent) {
+        setOtaFeedback(result.message, "success");
+        showToast("Dữ liệu đã là bản mới nhất.");
+      }
+
+      renderOtaPanel();
+    } catch (err) {
+      if (!silent) {
+        setOtaFeedback("Có lỗi khi kiểm tra OTA: " + (err && err.message ? err.message : "không xác định"), "error");
+      }
+    } finally {
+      otaBusy = false;
+      el.btnCheckOta.disabled = false;
+      el.btnCheckOta.textContent = prevBtnText;
+    }
+  }
+
+  // ---- Card Lists & Rendering ----
   function rebuildWordLists(keepWordKey = null) {
     activeWords = Storage.buildActiveWords(baseWords, userState);
     const unlearned = activeWords.filter((w) => !w.learned);
@@ -187,7 +412,6 @@
       return;
     }
 
-    // Save current position
     userState.settings.lastWordKey = item.key;
     Storage.saveUserState(userState);
 
@@ -210,19 +434,16 @@
       el.noteText.classList.add("hidden");
     }
 
-    // Learned toggle status
     el.btnToggleLearned.classList.toggle("is-learned", item.learned);
     el.btnToggleLearned.setAttribute("aria-pressed", String(item.learned));
     el.learnedIcon.textContent = item.learned ? "✓" : "○";
     el.learnedLabel.textContent = item.learned ? "Đã thuộc" : "Chưa thuộc";
 
-    // Build exact 3 context URLs
     const urls = Links.buildAllLinks(item.word);
     el.linkPlayPhrase.href = urls.playphrase;
     el.linkForvo.href = urls.forvo;
     el.linkYouGlish.href = urls.youglish;
 
-    // Front / Back visibility
     el.cardFront.classList.toggle("hidden", isFlipped);
     el.cardBack.classList.toggle("hidden", !isFlipped);
   }
@@ -277,7 +498,6 @@
     }
     Storage.saveUserState(userState);
 
-    // If unlearned filter is ON and user just marked it learned, keep index moving naturally
     const keepKey = userState.settings.filterUnlearned && nextVal ? null : item.key;
     if (userState.settings.filterUnlearned && nextVal) {
       isFlipped = false;
@@ -285,7 +505,7 @@
     rebuildWordLists(keepKey);
   }
 
-  // ---- Modal Helpers ----
+  // ---- Modals ----
   function openModal(modalEl) {
     modalEl.classList.remove("hidden");
   }
@@ -293,7 +513,7 @@
     modalEl.classList.add("hidden");
   }
 
-  // ---- Add / Edit Word Form + Live Duplicate Check ----
+  // ---- Word Form + Live Duplicate Check ----
   let detectedDuplicate = null;
 
   function checkDuplicateLive() {
@@ -364,7 +584,6 @@
     if (editId) {
       const existing = activeWords.find((w) => w.id === editId);
       if (existing) {
-        // Carry over learned status if word text changed
         if (existing.key !== newKey && userState.learnedMap[existing.key]) {
           userState.learnedMap[newKey] = true;
           delete userState.learnedMap[existing.key];
@@ -430,7 +649,7 @@
     showToast(`Đã xóa từ: "${existing.word}"`);
   }
 
-  // ---- Data Modal (Stats, List, Export, Import) ----
+  // ---- Data Modal ----
   function updateDataStats() {
     const baseCount = activeWords.filter((w) => w.source === "base").length;
     const addedCount = activeWords.filter((w) => w.source === "added").length;
@@ -587,7 +806,7 @@
     }));
     const payload = {
       format: "hoctuvung_base",
-      version: window.HOCTUVUNG_VERSION || "1.0.0",
+      version: window.HOCTUVUNG_VERSION || "1.1.0",
       updatedAt: new Date().toISOString().slice(0, 10),
       count: merged.length,
       words: merged
@@ -599,7 +818,7 @@
   function exportFullBackup() {
     const payload = {
       format: "hoctuvung_backup",
-      appVersion: window.HOCTUVUNG_VERSION || "1.0.0",
+      appVersion: window.HOCTUVUNG_VERSION || "1.1.0",
       exportedAt: new Date().toISOString(),
       userState
     };
@@ -631,9 +850,7 @@
         return;
       }
       const replaceAll = window.confirm(
-        "Đây là file SAO LƯU ĐẦY ĐỦ.
-- Bấm OK để KHÔI PHỤC NGUYÊN BẢN (thay thế dữ liệu hiện tại trên máy).
-- Bấm Hủy (Cancel) để chỉ GỘP THÊM các từ mới và tiến độ đã thuộc."
+        "Đây là file SAO LƯU ĐẦY ĐỦ.\n- Bấm OK để KHÔI PHỤC NGUYÊN BẢN (thay thế dữ liệu hiện tại trên máy).\n- Bấm Hủy (Cancel) để chỉ GỘP THÊM các từ mới và tiến độ đã thuộc."
       );
       if (replaceAll) {
         userState = {
@@ -644,7 +861,6 @@
           settings: { ...Storage.DEFAULT_SETTINGS, ...(backupState.settings || {}) }
         };
       } else {
-        // Merge backup non-destructively
         const existingKeys = new Set(activeWords.map((w) => w.key));
         (backupState.addedWords || []).forEach((aw) => {
           const k = Storage.normalizeKey(aw.word);
@@ -664,7 +880,6 @@
       return;
     }
 
-    // Word list import (CSV / TXT / JSON) with duplicate prevention
     const entries = parsed.entries || [];
     if (!entries.length) {
       showImportFeedback("Không đọc được dòng từ vựng hợp lệ nào. Hãy dùng định dạng: từ | nghĩa | ghi chú (hoặc file CSV/JSON mẫu).", true);
@@ -702,7 +917,6 @@
 
   // ---- Event Wiring ----
   function bindEvents() {
-    // Card interactions (avoid flipping when clicking buttons/links inside card)
     el.flashcard.addEventListener("click", (e) => {
       if (e.target.closest("button, a")) return;
       flipCard();
@@ -719,7 +933,6 @@
       toggleLearnedCurrent();
     });
 
-    // External link gentle warning if offline
     [el.linkPlayPhrase, el.linkForvo, el.linkYouGlish].forEach((anchor) => {
       anchor.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -745,14 +958,12 @@
       }
     }, { passive: true });
 
-    // Bottom thumb controls
     el.btnFlip.addEventListener("click", flipCard);
     el.btnNext.addEventListener("click", goNext);
     el.btnPrev.addEventListener("click", goPrev);
     el.btnSpeakFast.addEventListener("click", () => speakCurrent(1.0, el.btnSpeakFast));
     el.btnSpeakSlow.addEventListener("click", () => speakCurrent(userState.settings.slowRate, el.btnSpeakSlow));
 
-    // Unlearned quick toggle
     el.toggleUnlearned.addEventListener("change", () => {
       userState.settings.filterUnlearned = el.toggleUnlearned.checked;
       Storage.saveUserState(userState);
@@ -768,10 +979,12 @@
       rebuildWordLists();
     });
 
-    // Header modal buttons
+    // Open Modals
     el.btnOpenSettings.addEventListener("click", () => {
       el.ttsEngineInfo.textContent = TTS.getEngineLabel();
-      el.appVersionBadge.textContent = `v${window.HOCTUVUNG_VERSION || "1.0.0"}`;
+      el.appVersionBadge.textContent = `v${window.HOCTUVUNG_VERSION || "1.1.0"}`;
+      setOtaFeedback("");
+      renderOtaPanel();
       openModal(el.modalSettings);
     });
     el.btnOpenAdd.addEventListener("click", () => openWordForm(null));
@@ -782,7 +995,6 @@
       openModal(el.modalData);
     });
 
-    // Close modals
     document.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = document.getElementById(btn.dataset.close);
@@ -795,7 +1007,7 @@
       });
     });
 
-    // Instant Settings
+    // Instant Settings controls
     el.fontScaleOptions.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-scale]");
       if (!btn) return;
@@ -824,6 +1036,58 @@
       TTS.speak("good morning", userState.settings.slowRate, {
         onError: (msg) => showToast(msg)
       });
+    });
+
+    // OTA Events
+    el.btnCheckOta.addEventListener("click", () => runOtaCheck(false));
+
+    el.btnApplyOtaDefaults.addEventListener("click", () => {
+      const d = otaConfig && otaConfig.defaults;
+      if (!d) return;
+      userState.settings.fontScale = Number(d.fontScale) || 1.18;
+      userState.settings.theme = d.theme || "cream";
+      userState.settings.slowRate = Number(d.slowRate) || 0.7;
+      Storage.saveUserState(userState);
+      applySettingsToUI();
+      showToast("Đã áp dụng cài đặt gợi ý mới từ OTA.");
+    });
+
+    el.toggleAutoOta.addEventListener("change", () => {
+      userState.settings.autoCheckOta = el.toggleAutoOta.checked;
+      Storage.saveUserState(userState);
+      showToast(el.toggleAutoOta.checked ? "Đã bật tự động kiểm tra OTA." : "Đã tắt tự động kiểm tra OTA.");
+    });
+
+    el.btnSaveOtaUrl.addEventListener("click", () => {
+      const raw = el.inputOtaUrl.value.trim();
+      const normalized = OTA.normalizeOtaBaseUrl(raw);
+      userState.settings.otaSourceUrl = normalized;
+      Storage.saveUserState(userState);
+      renderOtaPanel();
+      if (normalized) {
+        setOtaFeedback(`Đã lưu nguồn OTA: ${normalized}`, "success");
+        showToast("Đã lưu nguồn OTA mới.");
+      } else {
+        setOtaFeedback("Đã xóa nguồn tùy chỉnh, quay về nguồn OTA mặc định.", "info");
+      }
+    });
+
+    el.btnResetOtaCache.addEventListener("click", async () => {
+      const ok = window.confirm(
+        "Khôi phục bộ từ gốc và cấu hình Cài đặt về bản mặc định ban đầu của ứng dụng? (Các từ bạn tự thêm và tiến độ đã thuộc KHÔNG bị mất.)"
+      );
+      if (!ok) return;
+      Storage.clearOtaCache();
+      baseWords = await Storage.loadBundledBaseWords();
+      bundledOtaConfig = await Storage.loadBundledOtaConfig();
+      otaConfig = bundledOtaConfig;
+      renderDynamicSettingsOptions();
+      applySettingsToUI();
+      rebuildWordLists();
+      renderWordListTab();
+      renderOtaPanel();
+      setOtaFeedback("Đã khôi phục về dữ liệu gốc đi kèm bản cài đặt.", "info");
+      showToast("Đã khôi phục dữ liệu gốc của bản cài đặt.");
     });
 
     // Word Form
@@ -871,14 +1135,12 @@
       el.bulkPasteInput.value = "";
     });
 
-    // Network listeners
     window.addEventListener("online", updateNetworkBanner);
     window.addEventListener("offline", updateNetworkBanner);
     if (navigator.connection && navigator.connection.addEventListener) {
       navigator.connection.addEventListener("change", updateNetworkBanner);
     }
 
-    // Keyboard shortcuts (Web desktop)
     window.addEventListener("keydown", (e) => {
       const modalOpen = [el.modalSettings, el.modalWordForm, el.modalData].some((m) => !m.classList.contains("hidden"));
       if (modalOpen) {
@@ -902,7 +1164,6 @@
     });
   }
 
-  // Register PWA Service Worker (when served via HTTP/HTTPS)
   function registerServiceWorker() {
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -910,12 +1171,50 @@
   }
 
   async function init() {
-    applySettingsToUI();
-    bindEvents();
-    baseWords = await Storage.loadBaseWords();
-    rebuildWordLists();
+    // 1. Gắn sự kiện cho toàn bộ nút bấm (Thêm, Dữ liệu, Cài đặt...) NGAY LẬP TỨC
+    try {
+      renderDynamicSettingsOptions();
+      applySettingsToUI();
+      bindEvents();
+    } catch (err) {
+      console.error("Lỗi khởi tạo giao diện:", err);
+    }
+
+    // 2. Nạp cấu hình OTA & bộ từ gốc (bọc try/catch để không bao giờ treo nút)
+    try {
+      const cfgLoaded = await Storage.loadEffectiveOtaConfig();
+      if (cfgLoaded && cfgLoaded.config) {
+        otaConfig = cfgLoaded.config;
+        bundledOtaConfig = cfgLoaded.bundledConfig || cfgLoaded.config;
+        renderDynamicSettingsOptions();
+        applySettingsToUI();
+      }
+    } catch (err) {
+      console.warn("Dùng cấu hình cài đặt mặc định:", err);
+    }
+
+    try {
+      baseWords = await Storage.loadBaseWords();
+      rebuildWordLists();
+      renderOtaPanel();
+    } catch (err) {
+      console.error("Lỗi nạp bộ từ vựng:", err);
+      showToast("Đang dùng dữ liệu mặc định trên máy.");
+    }
+
     registerServiceWorker();
+
+    // 3. Tự động kiểm tra OTA nền (nhẹ nhàng, không làm gián đoạn lúc mở app)
+    if (userState.settings.autoCheckOta !== false && navigator.onLine) {
+      setTimeout(() => {
+        runOtaCheck(true);
+      }, 1600);
+    }
   }
 
-  init();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();

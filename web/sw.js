@@ -1,4 +1,4 @@
-const CACHE_NAME = "hoctuvung-cache-v1.0.0";
+const CACHE_NAME = "hoctuvung-cache-v1.1.1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,11 +8,20 @@ const ASSETS = [
   "./js/tts.js",
   "./js/links.js",
   "./js/storage.js",
+  "./js/ota.js",
   "./js/app.js",
   "./data/base-words.json",
+  "./data/ota-config.json",
+  "./data/ota-manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/favicon.png"
+];
+
+const NETWORK_FIRST_FILES = [
+  "base-words.json",
+  "ota-config.json",
+  "ota-manifest.json"
 ];
 
 self.addEventListener("install", (event) => {
@@ -36,10 +45,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for base-words.json so GitHub updates arrive promptly when online
-  if (url.pathname.endsWith("base-words.json")) {
+  // Always network-first for OTA data files so updates arrive immediately
+  if (NETWORK_FIRST_FILES.some((name) => url.pathname.endsWith(name))) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: "no-store" })
         .then((res) => {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));

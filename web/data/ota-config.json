@@ -1,0 +1,71 @@
+{
+  "format": "hoctuvung_ota_settings",
+  "settingsVersion": "1.1.0",
+  "updatedAt": "2027-01-01",
+  "otaBaseUrl": "",
+  "defaults": {
+    "fontScale": 1.18,
+    "theme": "cream",
+    "slowRate": 0.7,
+    "autoCheckOta": true
+  },
+  "fontScales": [
+    {
+      "label": "Nhỏ",
+      "value": 0.85
+    },
+    {
+      "label": "Vừa",
+      "value": 1.0
+    },
+    {
+      "label": "Lớn",
+      "value": 1.18
+    },
+    {
+      "label": "Rất lớn",
+      "value": 1.35
+    },
+    {
+      "label": "Cực lớn",
+      "value": 1.55
+    }
+  ],
+  "themes": [
+    {
+      "id": "cream",
+      "label": "Kem dịu mắt",
+      "swatch": "#F5EFE0"
+    },
+    {
+      "id": "high-contrast",
+      "label": "Trắng rõ nét",
+      "swatch": "#FFFFFF"
+    },
+    {
+      "id": "soft-dark",
+      "label": "Tối dịu mắt",
+      "swatch": "#1E242B"
+    }
+  ],
+  "slowRates": [
+    {
+      "label": "0.6x (Rất chậm)",
+      "value": 0.6
+    },
+    {
+      "label": "0.7x (Chuẩn)",
+      "value": 0.7
+    },
+    {
+      "label": "0.8x (Vừa chậm)",
+      "value": 0.8
+    }
+  ],
+  "contextLinks": {
+    "playphrase": "https://www.playphrase.me/#/search?q={plus}&pos=1&language=en",
+    "forvo": "https://forvo.com/search/{encoded}/",
+    "youglish": "https://youglish.com/pronounce/{underscore}/english"
+  },
+  "notice": ""
+}

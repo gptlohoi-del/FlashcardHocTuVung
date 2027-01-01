@@ -38,6 +38,35 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Tự động gắn nguồn OTA từ kho GitHub hiện tại
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_BRANCH: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const repo = process.env.GH_REPO;
+            const branch = (process.env.GH_BRANCH || "").startsWith("v") ? "main" : (process.env.GH_BRANCH || "main");
+            const otaUrl = `https://raw.githubusercontent.com/${repo}/${branch}/web/data`;
+            const cfgPath = "web/data/ota-config.json";
+            const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+            if (!cfg.otaBaseUrl) {
+              cfg.otaBaseUrl = otaUrl;
+              fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
+              console.log("[OTA] Tự động gắn otaBaseUrl:", otaUrl);
+            } else {
+              console.log("[OTA] Giữ nguyên otaBaseUrl đã cấu hình:", cfg.otaBaseUrl);
+            }
+            const mfPath = "web/data/ota-manifest.json";
+            if (fs.existsSync(mfPath)) {
+              const mf = JSON.parse(fs.readFileSync(mfPath, "utf8"));
+              if (!mf.apkReleaseUrl) {
+                mf.apkReleaseUrl = `https://github.com/${repo}/releases`;
+                fs.writeFileSync(mfPath, JSON.stringify(mf, null, 2) + "\n", "utf8");
+              }
+            }
+          '
+
       - name: Cài đặt Java 17 (cho Android Gradle)
         uses: actions/setup-java@v4
         with:
@@ -83,5 +112,5 @@ jobs:
           files: dist/${{ steps.ver.outputs.apk_name }}
           name: "HocTuVung v${{ steps.ver.outputs.version }}"
           body: |
-            Bản phát hành **HocTuVung v${{ steps.ver.outputs.version }}** (Android 12+).
+            Bản phát hành **HocTuVung v${{ steps.ver.outputs.version }}** (Android 12+, hỗ trợ cập nhật OTA).
             - Tải file `${{ steps.ver.outputs.apk_name }}` bên dưới để cài đặt lên điện thoại Android.

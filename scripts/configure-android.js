@@ -103,3 +103,19 @@ if (fs.existsSync(manifestPath)) {
   fs.writeFileSync(manifestPath, manifest, "utf8");
   console.log("[OK] Đã bổ sung quyền mạng và <queries> TTS cho Android 12+.");
 }
+
+// 5. Tránh thanh trạng thái (Status bar / tai thỏ) đè lên hàng nút Thêm / Dữ liệu / Cài đặt trên Android 12–15
+const stylesPath = path.join(androidDir, "app/src/main/res/values/styles.xml");
+if (fs.existsSync(stylesPath)) {
+  let stylesXml = fs.readFileSync(stylesPath, "utf8");
+  if (!stylesXml.includes("android:fitsSystemWindows")) {
+    stylesXml = stylesXml.replace(
+      /<style name="AppTheme\.NoActionBar"[^>]*>/,
+      `$&
+        <item name="android:fitsSystemWindows">true</item>
+        <item name="android:statusBarColor">#1B6B5A</item>`
+    );
+    fs.writeFileSync(stylesPath, stylesXml, "utf8");
+    console.log("[OK] Đã bật fitsSystemWindows=true để thanh trạng thái không che nút trên cùng.");
+  }
+}

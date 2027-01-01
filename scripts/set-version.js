@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * Quy ước đổi phiên bản trước mỗi lần build APK:
- *   npm run version:set -- 1.0.1
+ *   npm run version:set -- 1.1.1
  *
  * Tự động cập nhật đồng bộ:
  * - version.json (versionName & versionCode)
  * - package.json
  * - web/js/version.js
  * - web/sw.js (CACHE_NAME)
+ * - web/data/ota-manifest.json (latestApkVersion)
  * - android/app/build.gradle (nếu thư mục android/ đã tồn tại)
  */
 const fs = require("fs");
@@ -16,7 +17,7 @@ const path = require("path");
 const newVersion = process.argv[2];
 if (!newVersion || !/^\d+\.\d+\.\d+$/.test(newVersion)) {
   console.error("Cách dùng: npm run version:set -- <MAJOR.MINOR.PATCH>");
-  console.error("Ví dụ:     npm run version:set -- 1.0.1");
+  console.error("Ví dụ:     npm run version:set -- 1.1.1");
   process.exit(1);
 }
 
@@ -46,7 +47,7 @@ fs.writeFileSync(
   "utf8"
 );
 
-// 4. web/sw.js cache version
+// 4. web/sw.js
 const swPath = path.join(root, "web/sw.js");
 if (fs.existsSync(swPath)) {
   let sw = fs.readFileSync(swPath, "utf8");
@@ -54,7 +55,16 @@ if (fs.existsSync(swPath)) {
   fs.writeFileSync(swPath, sw, "utf8");
 }
 
-// 5. android/app/build.gradle if present
+// 5. web/data/ota-manifest.json
+const manifestPath = path.join(root, "web/data/ota-manifest.json");
+if (fs.existsSync(manifestPath)) {
+  const mf = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  mf.latestApkVersion = newVersion;
+  mf.updatedAt = new Date().toISOString();
+  fs.writeFileSync(manifestPath, JSON.stringify(mf, null, 2) + "\n", "utf8");
+}
+
+// 6. android/app/build.gradle if present
 const gradlePath = path.join(root, "android/app/build.gradle");
 if (fs.existsSync(gradlePath)) {
   let gradle = fs.readFileSync(gradlePath, "utf8");

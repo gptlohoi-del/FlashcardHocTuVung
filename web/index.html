@@ -92,7 +92,7 @@
           </div>
         </div>
 
-        <!-- Empty State (e.g. all words learned when filter is ON) -->
+        <!-- Empty State -->
         <div class="card-body hidden" id="cardEmpty">
           <div class="empty-icon">🎉</div>
           <div class="meaning-display" id="emptyTitle">Tuyệt vời! Bạn đã thuộc hết các từ!</div>
@@ -132,25 +132,22 @@
   </div>
 
   <!-- ================================================= -->
-  <!-- MODAL 1: CÀI ĐẶT (Instant Font Scale + Preview + Themes) -->
+  <!-- MODAL 1: CÀI ĐẶT + CẬP NHẬT OTA                   -->
   <!-- ================================================= -->
   <div class="modal-backdrop hidden" id="modalSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-sheet">
+    <div class="modal-sheet modal-sheet-tall">
       <div class="modal-header">
-        <h2 id="settingsTitle">⚙️ Cài đặt hiển thị &amp; âm thanh</h2>
+        <h2 id="settingsTitle">⚙️ Cài đặt &amp; Cập nhật OTA</h2>
         <button type="button" class="modal-close" data-close="modalSettings" aria-label="Đóng">✕ Đóng</button>
       </div>
       <div class="modal-content">
-        <!-- Font Size Instant Controls -->
+        <!-- Optional OTA Notice Banner -->
+        <div class="ota-notice-banner hidden" id="otaNoticeBanner"></div>
+
+        <!-- Font Size Instant Controls (dynamically rendered from ota-config.json) -->
         <div class="setting-group">
           <div class="setting-label">Cỡ chữ (áp dụng ngay lập tức):</div>
-          <div class="option-grid option-grid-5" id="fontScaleOptions">
-            <button type="button" class="opt-btn" data-scale="0.85">Nhỏ</button>
-            <button type="button" class="opt-btn" data-scale="1">Vừa</button>
-            <button type="button" class="opt-btn" data-scale="1.18">Lớn</button>
-            <button type="button" class="opt-btn" data-scale="1.35">Rất lớn</button>
-            <button type="button" class="opt-btn" data-scale="1.55">Cực lớn</button>
-          </div>
+          <div class="option-grid option-grid-5" id="fontScaleOptions"></div>
         </div>
 
         <!-- Live Preview Box -->
@@ -163,41 +160,86 @@
           </div>
         </div>
 
-        <!-- Anti-Glare Background Themes -->
+        <!-- Anti-Glare Background Themes (dynamically rendered from ota-config.json) -->
         <div class="setting-group">
           <div class="setting-label">Chế độ nền giảm chói:</div>
-          <div class="option-grid option-grid-3" id="themeOptions">
-            <button type="button" class="opt-btn theme-swatch-btn" data-theme="cream">
-              <span class="swatch swatch-cream"></span>
-              <span>Kem dịu mắt</span>
-            </button>
-            <button type="button" class="opt-btn theme-swatch-btn" data-theme="high-contrast">
-              <span class="swatch swatch-white"></span>
-              <span>Trắng rõ nét</span>
-            </button>
-            <button type="button" class="opt-btn theme-swatch-btn" data-theme="soft-dark">
-              <span class="swatch swatch-dark"></span>
-              <span>Tối dịu mắt</span>
-            </button>
-          </div>
+          <div class="option-grid option-grid-3" id="themeOptions"></div>
         </div>
 
-        <!-- Slow Reading Speed -->
+        <!-- Slow Reading Speed (dynamically rendered from ota-config.json) -->
         <div class="setting-group">
           <div class="setting-label">Tốc độ nút "Chậm":</div>
-          <div class="option-grid option-grid-3" id="slowRateOptions">
-            <button type="button" class="opt-btn" data-rate="0.6">0.6x (Rất chậm)</button>
-            <button type="button" class="opt-btn" data-rate="0.7">0.7x (Chuẩn)</button>
-            <button type="button" class="opt-btn" data-rate="0.8">0.8x (Vừa chậm)</button>
-          </div>
+          <div class="option-grid option-grid-3" id="slowRateOptions"></div>
           <div class="tts-meta-row">
             <span class="muted-text" id="ttsEngineInfo">Đang kiểm tra giọng đọc...</span>
             <button type="button" class="small-action-btn" id="btnTestTTS">🔊 Nghe thử</button>
           </div>
         </div>
 
+        <!-- OTA UPDATE PANEL -->
+        <div class="ota-card" id="otaPanel">
+          <div class="ota-card-header">
+            <h3>☁️ Cập nhật OTA (Từ mới &amp; Cài đặt)</h3>
+            <span class="ota-badge" id="otaStatusBadge">Sẵn sàng</span>
+          </div>
+          <p class="ota-desc">
+            Tải trực tiếp bộ từ mới và cấu hình Cài đặt từ GitHub mà <strong>không cần cài lại file APK</strong>. Toàn bộ từ bạn tự thêm và tiến độ đã thuộc được giữ nguyên.
+          </p>
+
+          <div class="ota-meta-grid">
+            <div>Dữ liệu từ gốc: <strong id="otaWordsMeta">v1.1.0 (0 từ)</strong></div>
+            <div>Cấu hình Cài đặt: <strong id="otaSettingsMeta">v1.1.0</strong></div>
+            <div>Kiểm tra gần nhất: <strong id="otaLastChecked">Chưa kiểm tra</strong></div>
+          </div>
+
+          <div class="ota-release-notes hidden" id="otaReleaseNotes"></div>
+
+          <div class="ota-feedback hidden" id="otaFeedback" role="status"></div>
+
+          <!-- Optional newer APK notice -->
+          <div class="ota-apk-alert hidden" id="otaApkAlert">
+            <span id="otaApkAlertText"></span>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="small-action-btn" id="otaApkLink">⬇️ Mở trang tải APK</a>
+          </div>
+
+          <button type="button" class="primary-full-btn" id="btnCheckOta">
+            🔄 Kiểm tra &amp; Cập nhật OTA ngay
+          </button>
+
+          <button type="button" class="secondary-full-btn hidden" id="btnApplyOtaDefaults">
+            ✨ Áp dụng cài đặt gợi ý mới từ OTA
+          </button>
+
+          <label class="switch-pill ota-auto-toggle" for="toggleAutoOta">
+            <input type="checkbox" id="toggleAutoOta" />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-text">Tự động kiểm tra OTA khi mở ứng dụng</span>
+          </label>
+
+          <!-- Advanced OTA Source Settings -->
+          <details class="ota-advanced">
+            <summary>🔧 Nguồn OTA nâng cao (GitHub URL) &amp; Khôi phục</summary>
+            <div class="ota-advanced-body">
+              <label for="inputOtaUrl" class="ota-url-label">
+                Đường dẫn GitHub (dán link repo hoặc thư mục <code>/web/data</code>):
+              </label>
+              <input
+                type="url"
+                id="inputOtaUrl"
+                placeholder="https://github.com/ten-cua-ban/hoctuvung"
+                autocomplete="off"
+              />
+              <div class="muted-text" id="otaEffectiveUrlHint"></div>
+              <div class="btn-pair">
+                <button type="button" class="secondary-btn" id="btnSaveOtaUrl">💾 Lưu nguồn OTA</button>
+                <button type="button" class="secondary-btn" id="btnResetOtaCache">↩️ Về bản gốc cài đặt</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
         <div class="version-footer">
-          Ứng dụng <strong>HocTuVung</strong> — Phiên bản <strong id="appVersionBadge">v1.0.0</strong>
+          Ứng dụng <strong>HocTuVung</strong> — Bản cài đặt <strong id="appVersionBadge">v1.1.0</strong>
         </div>
       </div>
     </div>
@@ -221,7 +263,6 @@
             <input type="text" id="inputWord" placeholder="Ví dụ: good morning" autocomplete="off" required />
           </div>
 
-          <!-- Real-time Duplicate Warning -->
           <div class="dup-alert hidden" id="duplicateWarning" role="alert">
             <div class="dup-alert-title">⚠️ Từ này đã có trong danh sách!</div>
             <div class="dup-alert-body" id="duplicateDetail"></div>
@@ -264,7 +305,6 @@
       </div>
 
       <div class="modal-content">
-        <!-- Stats Banner -->
         <div class="stats-strip" id="dataStatsStrip">
           <span>Tổng: <strong id="statTotal">0</strong></span>
           <span>Từ gốc: <strong id="statBase">0</strong></span>
@@ -287,7 +327,7 @@
           <div class="word-list-container" id="wordListContainer"></div>
         </div>
 
-        <!-- TAB 2: XUẤT FILE (Tách từ thêm / Gộp GitHub / Backup) -->
+        <!-- TAB 2: XUẤT FILE -->
         <div class="tab-panel hidden" id="tabExport">
           <div class="export-card">
             <h3>1. Xuất riêng phần TỪ THÊM MỚI</h3>
@@ -299,8 +339,8 @@
           </div>
 
           <div class="export-card">
-            <h3>2. Xuất gộp file chuẩn cập nhật GitHub</h3>
-            <p>Gộp toàn bộ <strong>từ gốc + từ thêm mới</strong> (đã chống trùng và áp dụng chỉnh sửa) thành file <code>base-words.json</code> để thay thế trực tiếp trên kho GitHub.</p>
+            <h3>2. Xuất gộp file chuẩn cập nhật GitHub (dùng cho OTA)</h3>
+            <p>Gộp toàn bộ <strong>từ gốc + từ thêm mới</strong> (đã chống trùng và áp dụng chỉnh sửa) thành file <code>base-words.json</code> để đưa lên GitHub phát hành OTA.</p>
             <button type="button" class="primary-full-btn" id="btnExportMergedGitHub">⬆️ Tải base-words.json chuẩn GitHub</button>
           </div>
 
@@ -342,6 +382,7 @@
   <script src="./js/tts.js"></script>
   <script src="./js/links.js"></script>
   <script src="./js/storage.js"></script>
+  <script src="./js/ota.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

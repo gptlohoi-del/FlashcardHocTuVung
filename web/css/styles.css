@@ -113,10 +113,11 @@ html, body {
 .app-shell {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
   max-width: 720px;
   margin: 0 auto;
-  padding: calc(10px + var(--safe-top)) 14px calc(12px + var(--safe-bottom));
+  padding: calc(max(12px, var(--safe-top))) 14px calc(12px + var(--safe-bottom));
   gap: 10px;
 }
 
@@ -132,6 +133,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -170,7 +172,9 @@ html, body {
 .top-actions {
   display: flex;
   gap: 6px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 20;
 }
 
 .top-btn {
@@ -535,13 +539,14 @@ html, body {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  z-index: 100;
+  z-index: 1000;
   padding: 12px;
 }
 
 .modal-sheet {
   width: 100%;
   max-width: 680px;
+  max-height: 90vh;
   max-height: 90dvh;
   background: var(--bg-surface);
   color: var(--text-main);
@@ -554,6 +559,7 @@ html, body {
 }
 
 .modal-sheet-tall {
+  height: 88vh;
   height: 88dvh;
 }
 
@@ -995,7 +1001,7 @@ html, body {
   border-radius: 999px;
   font-size: 15px;
   font-weight: 700;
-  z-index: 200;
+  z-index: 1200;
   max-width: 92vw;
   text-align: center;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
@@ -1018,5 +1024,174 @@ html, body {
   }
   .search-row {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================================
+   OTA UPDATE PANEL STYLES
+   ========================================================= */
+.ota-notice-banner {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ota-card {
+  border: 2px solid var(--border-strong);
+  background: var(--bg-app);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ota-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ota-card-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.ota-badge {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ota-desc {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.ota-meta-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.ota-release-notes {
+  font-size: 14px;
+  color: var(--text-main);
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+
+.ota-feedback {
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.ota-feedback.is-error {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.ota-feedback.is-info {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1.5px solid var(--warn-border);
+}
+
+.ota-apk-alert {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1.5px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ota-apk-alert a {
+  text-decoration: none;
+}
+
+.ota-auto-toggle {
+  padding: 6px 2px;
+}
+
+.ota-advanced {
+  border-top: 1.5px dashed var(--border-color);
+  padding-top: 10px;
+}
+
+.ota-advanced summary {
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 4px 0;
+}
+
+.ota-advanced-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ota-url-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#inputOtaUrl {
+  width: 100%;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+/* Android 12+ / narrow phone ergonomics: give top buttons their own clear tap row */
+@media (max-width: 520px) {
+  .brand-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .top-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .top-btn {
+    justify-content: center;
+    padding: 9px 6px;
+    min-height: 46px;
+    font-size: 15px;
   }
 }
